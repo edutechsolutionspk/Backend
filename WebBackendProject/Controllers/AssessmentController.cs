@@ -22,12 +22,15 @@ namespace WebBackendProject.Controllers
 
         public DeleteAssessmentService _delete;
 
-        public AssessmentController(AddAssessmentService addAssessmentFilesService, ListAssessmentService listAssessmentFiles, DeleteAssessmentService delete, ApplicationDbContext context)
+        private readonly AssessmentFolderService _folderService;
+
+        public AssessmentController(AddAssessmentService addAssessmentFilesService, ListAssessmentService listAssessmentFiles, DeleteAssessmentService delete, ApplicationDbContext context, AssessmentFolderService folderService)
         {
             _addAssessmentFilesService = addAssessmentFilesService;
             _context = context;
             _listAssessmentFiles = listAssessmentFiles;
             _delete = delete;
+            _folderService = folderService;
         }
 
         [HttpPost("file")]
@@ -87,6 +90,40 @@ namespace WebBackendProject.Controllers
             if (statusCode == 200)
             {
                 return Ok(result);
+            }
+            return BadRequest(result);
+        }
+
+        [HttpPost("folder")]
+        public async Task<IActionResult> CreateFolder([FromBody] AssessmentFolderDto request)
+        {
+            CreateAssessmentFolderResponse result = await _folderService.CreateFolder(request);
+            return result.statusCode == 200 ? Ok(result) : BadRequest(result);
+        }
+
+        [HttpPost("folders")]
+        public async Task<IActionResult> GetFolders([FromBody] AssessmentFolderRequest request)
+        {
+            var folders = await _folderService.GetFolders(request);
+            if (!folders.Any())
+            {
+                return NotFound(new { success = false, message = "No folders found." });
+            }
+
+            return Ok(new { success = true, folders });
+        }
+
+        [HttpDelete("folder")]
+        public async Task<IActionResult> DeleteFolder([FromQuery] int folderId)
+        {
+            DeleteAssessmentFileResponse result = await _folderService.DeleteFolder(folderId);
+            if (result.statusCode == 200)
+            {
+                return Ok(result);
+            }
+            if (result.statusCode == 404)
+            {
+                return NotFound(result);
             }
             return BadRequest(result);
         }

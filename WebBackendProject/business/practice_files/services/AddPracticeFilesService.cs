@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using WebBackendProject.business.practice_files.dto;
 using WebBackendProject.Data;
 using WebBackendProject.Models;
@@ -28,11 +29,34 @@ public class AddPracticeFilesService
 			{
 				return new CreatePracticeFilesResponse(400, "File not exist", null);
 			}
+
+			if (request.folderId.HasValue)
+			{
+				var folder = await _context.Folders.AsNoTracking().FirstOrDefaultAsync(f =>
+					f.id == request.folderId.Value &&
+					f.module == "practice" &&
+					f.school_id == request.schoolId &&
+					f.class_id == request.classId &&
+					f.subject_id == request.subjectId);
+
+				if (folder == null || string.IsNullOrEmpty(folder.folder_path))
+				{
+					return new CreatePracticeFilesResponse(404, "Folder not found", null);
+				}
+
+				uploadFolderPath = Path.Combine("wwwroot", "uploadedfiles", folder.folder_path);
+
+				if (await IsDuplicateFile(request.fileName, request.folderId, request.schoolId, request.classId, request.subjectId))
+				{
+					return new CreatePracticeFilesResponse(400, "A file with the same name already exists in this folder.", null);
+				}
+			}
+
 			if (!Directory.Exists(uploadFolderPath))
 			{
 				Directory.CreateDirectory(uploadFolderPath);
 			}
-			if (request.currentChuck.HasValue)
+			if (request.currentChunk.HasValue)
 			{
 				if (fileid == null)
 				{
@@ -62,7 +86,8 @@ public class AddPracticeFilesService
 			encryption_key = key,
 			iv = iv,
 			uploaded_by_master = request.masterId,
-			upload_date = DateTime.Now
+			upload_date = DateTime.Now,
+			folder_id = request.folderId
 		};
 		_context.practiceFiles.Add(parcticeFile);
 		_context.SaveChanges();
@@ -75,12 +100,12 @@ public class AddPracticeFilesService
 		{
 			Directory.CreateDirectory(tempPath);
 		}
-		if (request.currentChuck >= request.totalChucks)
+		if (request.currentChunk >= request.totalChunks)
 		{
-			await EncrptFile(await MergeFile(tempPath, request.totalChucks.Value, path), request);
+			await EncrptFile(await MergeFile(tempPath, request.totalChunks.Value, path), request);
 			return fileID;
 		}
-		string chunkPath = Path.Combine(tempPath, request.currentChuck.ToString());
+		string chunkPath = Path.Combine(tempPath, request.currentChunk.ToString());
 		using (FileStream fileStream = new FileStream(chunkPath, FileMode.Create))
 		{
 			await request.file.CopyToAsync(fileStream);
@@ -129,6 +154,21 @@ public class AddPracticeFilesService
 		FileEncryptionHelper.EncryptFile(finalFilePath, finalFilePath, encryptionKey, iv);
 		GetMappedModel(request, finalFilePath, iv, encryptionKey);
 		return finalFilePath;
+	}
+
+	private async Task<bool> IsDuplicateFile(string fileName, int? folderId, int schoolId, int classId, int subjectId)
+	{
+		if (string.IsNullOrWhiteSpace(fileName) || !folderId.HasValue)
+		{
+			return false;
+		}
+
+		return await _context.practiceFiles.AnyAsync(f =>
+			f.file_name == fileName &&
+			f.folder_id == folderId.Value &&
+			f.school_id == schoolId &&
+			f.class_id == classId &&
+			f.subject_id == subjectId);
 	}
 
 	private string GenerateUUID()

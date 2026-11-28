@@ -13,7 +13,7 @@ namespace WebBackendProject.Models
         public string module { get; set;}
         public DateTime created_at { get; set; } = DateTime.UtcNow;
         public DateTime updated_at { get; set; } = DateTime.UtcNow;
-        public int created_by { get; set; }
+        public int? created_by { get; set; }
         public int school_id { get; set; }
     }
 }

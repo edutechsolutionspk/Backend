@@ -21,10 +21,11 @@ public class ListPracticeFiles
 	{
 		return new PracticeFileResponse(200, "List", (await (from s in _dbContext.practiceFiles
 			where s.class_id == request.classId && s.school_id == request.schoolId && s.subject_id == request.SubjectId
+			&& (!request.folderId.HasValue || s.folder_id == request.folderId.Value)
 			select new PracticeFilesDto
 			{
 				id = s.id,
-				name = s.file_name
+                fileName = s.file_name
 			}).ToListAsync()) ?? new List<PracticeFilesDto>());
 	}
 }

@@ -2,10 +2,10 @@
 {
     public class FolderRequestDto
     {
-        public int? ClassId { get; set; }
+        public int? classId { get; set; }
         public int? UserId { get; set; }
-        public int SubjectId { get; set; }
-        public string Module { get; set; }
-        public int SchoolId { get; set; }
+        public int subjectId { get; set; }
+        public string module { get; set; }
+        public int schoolId { get; set; }
     }
 }

@@ -6,9 +6,10 @@
         int schoolId,
         IFormFile file,
         string fileName,
-        int? currentChuck,
-        int? totalChucks,
+        int? currentChunk,
+        int? totalChunks,
         string? fileid,
-        int masterId
+        int masterId,
+        int? folderId = null
     );
 }

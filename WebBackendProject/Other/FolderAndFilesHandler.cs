@@ -97,9 +97,11 @@ namespace WebBackendProject.Other
 
             string moduleFolder = module.Equals("pdf", StringComparison.OrdinalIgnoreCase) ? "pdf"
                                 : module.Equals("flash", StringComparison.OrdinalIgnoreCase) ? "flash"
-                                : module.Equals("video", StringComparison.OrdinalIgnoreCase) ? "video" : null; 
-                                ;
-                             
+                                : module.Equals("video", StringComparison.OrdinalIgnoreCase) ? "video" 
+                                : module.Equals("assessment", StringComparison.OrdinalIgnoreCase) ? "assessment"
+                                : module.Equals("practice", StringComparison.OrdinalIgnoreCase) ? "practice"
+                                : null;
+
             if (moduleFolder == null) return null; // Return null if module is invalid
 
             string modulePath = Path.Combine(basePath, subjectPath, moduleFolder);
@@ -121,19 +123,10 @@ namespace WebBackendProject.Other
 
         public string UploadFiles(int classid, int subjectid, string module, string foldername,string filename, int? teacherid, int schoolid)
         {
-           string modulepath =   CreateFolder(classid, subjectid, module,foldername,teacherid,schoolid);
-            string filePath = "";
-            if (module.Equals("pdf"))
-            {
-               filePath =  Path.Combine(basePath,modulepath, filename);
-            }
-            else if (module.Equals("flash"))
-            {
-                filePath = Path.Combine(basePath, modulepath, filename);
-            }
+           string modulepath = CreateFolder(classid, subjectid, module,foldername,teacherid,schoolid);
+           string filePath = Path.Combine(basePath, modulepath, filename);
+            
             return ConvertToRelativePath(filePath);
-
-
         }
 
         public string CreateCategoryFolder(string category)
@@ -152,9 +145,12 @@ namespace WebBackendProject.Other
             string categoryPath = CreateCategoryFolder(category);
             if (categoryPath == null) return null;
 
-            string? moduleFolder = module.Equals("pdf", StringComparison.OrdinalIgnoreCase) ? "pdf"
-                          : module.Equals("flash", StringComparison.OrdinalIgnoreCase) ? "flash"
-                          : null;
+            string moduleFolder = module.Equals("pdf", StringComparison.OrdinalIgnoreCase) ? "pdf"
+                     : module.Equals("flash", StringComparison.OrdinalIgnoreCase) ? "flash"
+                     : module.Equals("video", StringComparison.OrdinalIgnoreCase) ? "video"
+                     : module.Equals("html", StringComparison.OrdinalIgnoreCase) ? "html"
+                     : null;
+
 
             if (moduleFolder == null) return null;
 

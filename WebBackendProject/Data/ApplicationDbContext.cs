@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-
 using WebBackendProject.Model;
 using WebBackendProject.Models; // Import your models
 
@@ -44,7 +43,7 @@ namespace WebBackendProject.Data
         public DbSet<videofiles> VideoFiles { get; set;}
         public DbSet<thumbnails> Thumbnails { get; set; }
         public DbSet<PracticeFiles> practiceFiles { get; set; }
-
         public DbSet<AssessmentFiles> assessmentFiles { get; set; }
+        public DbSet<slides> Slides { get; set; }
     }
 }

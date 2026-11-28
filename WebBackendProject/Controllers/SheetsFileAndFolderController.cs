@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 using WebBackendProject.Data;
 using WebBackendProject.Models;
 using WebBackendProject.Other;
-using WebBackendProject.Services;
 
 
 namespace WebBackendProject.Controllers
@@ -14,7 +13,6 @@ namespace WebBackendProject.Controllers
     public class SheetsFileAndFolderController : ControllerBase
     {
         ApplicationDbContext _context;
-
         FolderAndFilesHandler _handler;
        
 
@@ -55,7 +53,7 @@ namespace WebBackendProject.Controllers
                     .OrderBy(f => f.Id)
                     .Select(f => new { f.FileName, f.Id, ThumbnailUrl = !string.IsNullOrEmpty(f.thumbnailpath) ? $"{baseUrl}{f.thumbnailpath}" : null });
             }
-            else if (module.Equals("flash", StringComparison.OrdinalIgnoreCase))
+            else if (module.Equals("html", StringComparison.OrdinalIgnoreCase))
             {
                 query = _context.sheetsFlashFiles
                     .Where(f => f.Category == Category)
@@ -119,6 +117,7 @@ namespace WebBackendProject.Controllers
                 }
 
                 // If all chunks are uploaded, merge them
+                int test = Directory.GetFiles(tempFolder).Length;
                 if (Directory.GetFiles(tempFolder).Length == request.totalChunks)
                 {
                     string finalFilePath = Path.Combine(uploadFolderPath, request.fileName);
@@ -197,7 +196,7 @@ namespace WebBackendProject.Controllers
                             };
                             _context.sheetsPdfFiles.Add((sheetspdffiles)newFile);
                         }
-                        else if (request.module.Equals("flash"))
+                        else if (request.module.Equals("html", StringComparison.OrdinalIgnoreCase))
                         {
                             newFile = new sheetsflashfiles
                             {
@@ -215,7 +214,7 @@ namespace WebBackendProject.Controllers
                         }
                         else
                         {
-                            return BadRequest(new { message = "Invalid module type. Only 'pdf' and 'flash' are supported." });
+                            return BadRequest(new { message = "Invalid module type. Only 'pdf' and 'html' are supported." });
                         }
 
                         await _context.SaveChangesAsync();
@@ -250,7 +249,7 @@ namespace WebBackendProject.Controllers
             {
                 return _context.sheetsPdfFiles.Any(f => f.FileName == fileName && f.Category == Category);
             }
-            else if (module.Equals("flash"))
+            else if (module.Equals("html", StringComparison.OrdinalIgnoreCase))
             {
                 return _context.sheetsFlashFiles.Any(f => f.FileName == fileName && f.Category == Category);
             }
@@ -273,7 +272,7 @@ namespace WebBackendProject.Controllers
                         .Select(f => new { f.Id, f.FilePath })
                         .FirstOrDefaultAsync();
                 }
-                else if (module.Equals("flash", StringComparison.OrdinalIgnoreCase))
+                else if (module.Equals("html", StringComparison.OrdinalIgnoreCase))
                 {
                     file = await _context.sheetsFlashFiles
                         .Where(f => f.Id == id)
@@ -301,7 +300,7 @@ namespace WebBackendProject.Controllers
                     _context.sheetsPdfFiles.Remove(new sheetspdffiles { Id = file.Id });
 
                 }
-                else if (module.Equals("flash", StringComparison.OrdinalIgnoreCase))
+                else if (module.Equals("html", StringComparison.OrdinalIgnoreCase))
                 {
                     _context.sheetsFlashFiles.Remove(new sheetsflashfiles { Id = file.Id });
                 }
@@ -379,7 +378,7 @@ namespace WebBackendProject.Controllers
 
             public string fileName { get; set; }
 
-            public int chunkIndex { get; set; }
+            public int? chunkIndex { get; set; }
 
             public int totalChunks { get; set; }
 

@@ -2,5 +2,5 @@
 
 namespace WebBackendProject.business.assessment.dtos
 {
-    public record AssessmentFileResponse(int statusCode, string msg, List<AssessmentFileDto> assessmentFiles);
+    public record AssessmentFileResponse(int statusCode, string msg, List<AssessmentFileDto> files);
 }

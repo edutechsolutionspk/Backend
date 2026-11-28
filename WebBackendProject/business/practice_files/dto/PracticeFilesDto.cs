@@ -4,5 +4,5 @@ public class PracticeFilesDto
 {
 	public int id { get; set; }
 
-	public string name { get; set; }
+	public string fileName { get; set; }
 }

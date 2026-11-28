@@ -2,12 +2,12 @@
 {
     public class FileRequestDto
     {
-        public int? ClassId { get; set; }
+        public int? classId { get; set; }
         public int? UserId { get; set; }
         public int? teacherId { get; set; }
-        public int SubjectId { get; set; }
-        public string Module { get; set; }
-        public string FolderName { get; set; }
-        public int SchoolId { get; set; }
+        public int subjectId { get; set; }
+        public string module { get; set; }
+        public int folderId { get; set; }
+        public int schoolId { get; set; }
     }
 }

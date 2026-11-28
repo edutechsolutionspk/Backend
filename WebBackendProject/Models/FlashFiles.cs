@@ -13,7 +13,7 @@
         public DateTime UploadDate { get; set; }
         public int IsMainFile { get; set; } 
         public int school_id { get; set; }
-        public int uploaded_by_master { get; set; }
+        public int? uploaded_by_master { get; set; }
 
     }
 }

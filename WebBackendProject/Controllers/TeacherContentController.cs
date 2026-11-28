@@ -89,13 +89,13 @@ namespace WebBackendProject.Controllers
         [HttpPost("GetTeacherFolders")]
         public async Task<IActionResult> GetFolderNames([FromBody] FolderRequestDto folder)
         {
-            if(folder.ClassId == null)
+            if(folder.classId == null)
             {
-                folder.ClassId = await _classesSubjectsServices.GetStudentClassId(folder.UserId);
+                folder.classId = await _classesSubjectsServices.GetStudentClassId(folder.UserId);
             }
 
             var folders = await _context.Teacherfolders
-                .Where(f => f.school_id == folder.SchoolId && f.class_id == folder.ClassId && f.subject_id == folder.SubjectId && f.module == folder.Module)
+                .Where(f => f.school_id == folder.schoolId && f.class_id == folder.classId && f.subject_id == folder.subjectId && f.module == folder.module)
                 .Select(f => new { id = f.id, name = f.folder_name })
                 .Distinct()
                 .ToListAsync();
@@ -111,16 +111,23 @@ namespace WebBackendProject.Controllers
         [HttpPost("GetTeacherFiles")]
         public async Task<IActionResult> GetFiles([FromBody] FileRequestDto file)
         {
-            if (file.ClassId == null)
+            if (file.classId == null)
             {
-                file.ClassId = await _classesSubjectsServices.GetStudentClassId(file.UserId);
+                file.classId = await _classesSubjectsServices.GetStudentClassId(file.UserId);
             }
+            string folderName = "";
+            folderName = await _context.Folders.AsNoTracking().Where(f => f.id == file.folderId &&
+               f.module == file.module &&
+               f.school_id == file.schoolId &&
+               f.class_id == file.classId &&
+               f.subject_id == file.subjectId).Select(f => f.folder_name).FirstOrDefaultAsync();
+
             var files = new List<object>();
 
-            if (file.Module.Equals("pdf", StringComparison.OrdinalIgnoreCase))
+            if (file.module.Equals("pdf", StringComparison.OrdinalIgnoreCase))
             {
                 files = await _context.Teacherpdf
-                    .Where(f => f.school_id == file.SchoolId && f.ClassId == file.ClassId && f.SubjectId == file.SubjectId && f.FolderName == file.FolderName)
+                    .Where(f => f.school_id == file.schoolId && f.ClassId == file.classId && f.SubjectId == file.subjectId && f.FolderName == folderName)
                     .Select(f => new
                     {
                         f.FileName,
@@ -129,10 +136,10 @@ namespace WebBackendProject.Controllers
                     })
                     .ToListAsync<object>();
             }
-            else if (file.Module.Equals("video", StringComparison.OrdinalIgnoreCase))
+            else if (file.module.Equals("video", StringComparison.OrdinalIgnoreCase))
             {
                 files = await _context.Teachervideos
-                    .Where(f => f.school_id == file.SchoolId && f.ClassId == file.ClassId && f.SubjectId == file.SubjectId && f.FolderName == file.FolderName)
+                    .Where(f => f.school_id == file.schoolId && f.ClassId == file.classId && f.SubjectId == file.subjectId && f.FolderName == folderName)
                     .Select(f => new
                     {
                         f.FileName,

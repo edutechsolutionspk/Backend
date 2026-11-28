@@ -26,5 +26,8 @@ namespace WebBackendProject.Models
         public int school_id { get; set; }
 
         public int uploaded_by_master { get; set; }
+
+        // Nullable so existing flat-folder assessment files keep working.
+        public int? folder_id { get; set; }
     }
 }

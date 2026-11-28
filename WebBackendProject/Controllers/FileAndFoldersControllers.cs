@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using WebBackendProject.business.practice_files.dto;
 using WebBackendProject.Data;
 using WebBackendProject.Models;
 using WebBackendProject.Models.Dto;
@@ -52,7 +53,7 @@ namespace WebBackendProject.Controllers
             _context.Folders.Add(folder);
             _context.SaveChanges();
 
-            return Ok(new { success = true, message = "Folder created successfully!" });
+            return Ok(new { success = true, message = "Folder created successfully!", id = folder.id });
         }
 
         // Function to check if a folder already exists
@@ -88,7 +89,7 @@ namespace WebBackendProject.Controllers
         {
 
             var folders = await _context.Folders
-                .Where(f => f.school_id == folder.SchoolId && f.class_id == folder.ClassId && f.subject_id == folder.SubjectId && f.module == folder.Module)
+                .Where(f => f.school_id == folder.schoolId && f.class_id == folder.classId && f.subject_id == folder.subjectId && f.module == folder.module)
                 .Select(f => new { id = f.id, name = f.folder_name })
                 .Distinct()
                 .ToListAsync();
@@ -104,12 +105,24 @@ namespace WebBackendProject.Controllers
         [HttpPost("files")]
         public async Task<IActionResult> GetFiles([FromBody] FileRequestDto file)
         {
+            string folderName = "";
+                folderName = await _context.Folders.AsNoTracking().Where(f => f.id == file.folderId &&
+                   f.module == file.module &&
+                   f.school_id == file.schoolId &&
+                   f.class_id == file.classId &&
+                   f.subject_id == file.subjectId).Select(f => f.folder_name).FirstOrDefaultAsync();
+
+                if (folderName == null || string.IsNullOrEmpty(folderName))
+                {
+                    return BadRequest(new { message = "Folder not found" }); ;
+                }
+            
             var files = new List<object>();
 
-            if (file.Module.Equals("pdf", StringComparison.OrdinalIgnoreCase))
+            if (file.module.Equals("pdf", StringComparison.OrdinalIgnoreCase))
             {
                 files = await _context.pdffiles
-                    .Where(f => f.school_id == file.SchoolId && f.ClassId == file.ClassId && f.SubjectId == file.SubjectId && f.FolderName == file.FolderName)
+                    .Where(f => f.school_id == file.schoolId && f.ClassId == file.classId && f.SubjectId == file.subjectId && f.FolderName == folderName)
                     .Select(f => new
                     {
                         f.FileName,
@@ -118,10 +131,10 @@ namespace WebBackendProject.Controllers
                     })
                     .ToListAsync<object>();
             }
-            else if (file.Module.Equals("flash", StringComparison.OrdinalIgnoreCase))
+            else if (file.module.Equals("flash", StringComparison.OrdinalIgnoreCase))
             {
                 files = await _context.flashFiles
-                    .Where(f => f.school_id == file.SchoolId && f.ClassId == file.ClassId && f.SubjectId == file.SubjectId && f.FolderName == file.FolderName)
+                    .Where(f => f.school_id == file.schoolId && f.ClassId == file.classId && f.SubjectId == file.subjectId && f.FolderName == folderName)
                     .Select(f => new
                     {
                         f.FileName,
@@ -130,10 +143,10 @@ namespace WebBackendProject.Controllers
                     })
                     .ToListAsync<object>();
             }
-            else if (file.Module.Equals("video", StringComparison.OrdinalIgnoreCase))
+            else if (file.module.Equals("video", StringComparison.OrdinalIgnoreCase))
             {
                 files = await _context.VideoFiles
-                    .Where(f => f.school_id == file.SchoolId && f.ClassId == file.ClassId && f.SubjectId == file.SubjectId && f.FolderName == file.FolderName)
+                    .Where(f => f.school_id == file.schoolId && f.ClassId == file.classId && f.SubjectId == file.subjectId && f.FolderName == folderName)
                     .Select(f => new
                     {
                         f.FileName,
@@ -154,18 +167,33 @@ namespace WebBackendProject.Controllers
         [HttpPost("UploadChunk")]
         public async Task<IActionResult> UploadChunk([FromForm] UploadChunkRequest request)
         {
-            string uploadFolderPath = Path.Combine("wwwroot", "uploadedfiles", _handler.CreateFolder(request.classid, request.subjectid, request.module, request.foldername, null, request.schoolid));
+            string folderName = "";
+            if (request.folderId.HasValue)
+            {
+                folderName = await _context.Folders.AsNoTracking().Where(f => f.id == request.folderId.Value &&
+                   f.module == request.module &&
+                   f.school_id == request.schoolId &&
+                   f.class_id == request.classId &&
+                   f.subject_id == request.subjectId).Select(f => f.folder_name).FirstOrDefaultAsync();
+
+                if (folderName == null || string.IsNullOrEmpty(folderName))
+                {
+                    return BadRequest(new { message = "Folder not found" }); ;
+                }
+            }
+            string uploadFolderPath = Path.Combine("wwwroot", "uploadedfiles", _handler.CreateFolder(request.classId, request.subjectId, request.module, folderName, null, request.schoolId));
 
             if (request.file == null || request.file.Length == 0)
             {
                 return BadRequest(new { message = "No file uploaded." });
             }
+
             try
             {
                 string tempFolder = Path.Combine(uploadFolderPath, "Temp", request.fileName);
                 Directory.CreateDirectory(tempFolder);
 
-                string chunkPath = Path.Combine(tempFolder, request.chunkIndex.ToString());
+                string chunkPath = Path.Combine(tempFolder, request.currentChuck.ToString());
                 using (var fileStream = new FileStream(chunkPath, FileMode.Create))
                 {
                     await request.file.CopyToAsync(fileStream);
@@ -207,26 +235,26 @@ namespace WebBackendProject.Controllers
                         object newFile = null;
                         string relativeFilePath = finalFilePath.Substring(8); // Remove "wwwroot" prefix
 
-                        if (IsDuplicateFile(request.fileName, request.foldername, request.module, request.classid, request.subjectid, request.schoolid))
+                        if (IsDuplicateFile(request.fileName, folderName, request.module, request.classId, request.subjectId, request.schoolId))
                         {
                             return BadRequest(new { message = "A file with the same name already exists in this folder." });
                         }
 
                         if (request.module.Equals("pdf"))
                         {
-                            newFile = new pdfFiles
-                            {
-                                FileName = request.fileName,
-                                FilePath = relativeFilePath,
-                                ClassId = request.classid,
-                                SubjectId = request.subjectid,
-                                FolderName = request.foldername,
-                                EncryptionKey = encryptionKey,
-                                IV = iv,
-                                UploadDate = DateTime.UtcNow,
-                                school_id = request.schoolid,
-                                uploaded_by_master = request.adminId
-                            };
+                                newFile = new pdfFiles
+                                {
+                                    FileName = request.fileName,
+                                    FilePath = relativeFilePath,
+                                    ClassId = request.classId,
+                                    SubjectId = request.subjectId,
+                                    FolderName = folderName,
+                                    EncryptionKey = encryptionKey,
+                                    IV = iv,
+                                    UploadDate = DateTime.UtcNow,
+                                    school_id = request.schoolId,
+                                    uploaded_by_master = request.masterId
+                                };
                             _context.pdffiles.Add((pdfFiles)newFile);
                         }
                         else if (request.module.Equals("flash"))
@@ -235,15 +263,15 @@ namespace WebBackendProject.Controllers
                             {
                                 FileName = request.fileName,
                                 FilePath = relativeFilePath,
-                                ClassId = request.classid,
-                                SubjectId = request.subjectid,
-                                FolderName = request.foldername,
+                                ClassId = request.classId,
+                                SubjectId = request.subjectId,
+                                FolderName = folderName,
                                 EncryptionKey = encryptionKey,
                                 IV = iv,
                                 UploadDate = DateTime.UtcNow,
                                 IsMainFile = 1,
-                                school_id = request.schoolid,
-                                uploaded_by_master = request.adminId
+                                school_id = request.schoolId,
+                                uploaded_by_master = request.masterId
                             };
                             _context.flashFiles.Add((FlashFiles)newFile);
                         }
@@ -253,14 +281,14 @@ namespace WebBackendProject.Controllers
                             {
                                 FileName = request.fileName,
                                 FilePath = relativeFilePath,
-                                ClassId = request.classid,
-                                SubjectId = request.subjectid,
-                                FolderName = request.foldername,
+                                ClassId = request.classId,
+                                SubjectId = request.subjectId,
+                                FolderName = folderName,
                                 EncryptionKey = encryptionKey,
                                 IV = iv,
                                 UploadDate = DateTime.UtcNow,
-                                school_id = request.schoolid,
-                                uploaded_by_master = request.adminId
+                                school_id = request.schoolId,
+                                uploaded_by_master = request.masterId
                             };
                             _context.VideoFiles.Add((videofiles)newFile);
                         }
@@ -461,7 +489,7 @@ namespace WebBackendProject.Controllers
                 var folderEntity = await _context.Folders.FindAsync(folderId);
                 if (folderEntity != null) _context.Folders.Remove(folderEntity);
 
-                // 🔥 Commit folder deletion
+                //  Commit folder deletion
                 await _context.SaveChangesAsync();
 
                 return Ok(new { message = $"Folder '{folderName}' and all its files deleted successfully!" });
@@ -480,27 +508,27 @@ namespace WebBackendProject.Controllers
         public class UploadChunkRequest
         {
             [FromForm]
-            public int classid { get; set; }
-           [FromForm]
-             public int subjectid { get; set; }
+            public int classId { get; set; }
+            [FromForm]
+            public int subjectId { get; set; }
 
-            [FromForm] 
+            [FromForm]
             public string module { get; set; }
 
             [FromForm]
-            public string foldername { get; set; }
+            public string fileName { get; set; }
 
-            [FromForm] public int schoolid { get; set; }
+            [FromForm] public int schoolId { get; set; }
 
             [FromForm] public IFormFile file { get; set; }
 
-            [FromForm] public string fileName { get; set; }
+            [FromForm] public int? folderId { get; set; }
 
-            [FromForm] public int chunkIndex { get; set; }
+            [FromForm] public int currentChuck { get; set; }
 
             [FromForm] public int totalChunks { get; set; }
 
-            [FromForm] public int adminId { get; set; }
+            [FromForm] public int masterId { get; set; }
 
         }
     }

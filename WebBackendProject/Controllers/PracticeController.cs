@@ -26,12 +26,15 @@ public class PracticeController : ControllerBase
 
 	public DeletePracticeFileService _delete;
 
-	public PracticeController(AddPracticeFilesService addPracticeFilesService, ListPracticeFiles listPracticeFiles, DeletePracticeFileService delete, ApplicationDbContext context)
+	private readonly PracticeFolderService _folderService;
+
+	public PracticeController(AddPracticeFilesService addPracticeFilesService, ListPracticeFiles listPracticeFiles, DeletePracticeFileService delete, ApplicationDbContext context, PracticeFolderService folderService)
 	{
 		_addPracticeFilesService = addPracticeFilesService;
 		_context = context;
 		_listPracticeFiles = listPracticeFiles;
 		_delete = delete;
+		_folderService = folderService;
 	}
 
 	[HttpPost("file")]
@@ -91,6 +94,40 @@ public class PracticeController : ControllerBase
 		if (statusCode == 200)
 		{
 			return Ok(result);
+		}
+		return BadRequest(result);
+	}
+
+	[HttpPost("folder")]
+	public async Task<IActionResult> CreateFolder([FromBody] PracticeFolderDto request)
+	{
+		CreatePracticeFolderResponse result = await _folderService.CreateFolder(request);
+		return result.statusCode == 200 ? Ok(result) : BadRequest(result);
+	}
+
+	[HttpPost("folders")]
+	public async Task<IActionResult> GetFolders([FromBody] PracticeFolderRequest request)
+	{
+		var folders = await _folderService.GetFolders(request);
+		if (!folders.Any())
+		{
+			return NotFound(new { success = false, message = "No folders found." });
+		}
+
+		return Ok(new { success = true, folders });
+	}
+
+	[HttpDelete("folder")]
+	public async Task<IActionResult> DeleteFolder([FromQuery] int folderId)
+	{
+		DeletePracticeResponse result = await _folderService.DeleteFolder(folderId);
+		if (result.statusCode == 200)
+		{
+			return Ok(result);
+		}
+		if (result.statusCode == 404)
+		{
+			return NotFound(result);
 		}
 		return BadRequest(result);
 	}
