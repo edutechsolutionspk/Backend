@@ -14,13 +14,13 @@ namespace WebBackendProject.Controllers
     {
         ApplicationDbContext _context;
         FolderAndFilesHandler _handler;
-       
+
 
         public SheetsFileAndFolderController(ApplicationDbContext context)
         {
             _context = context;
             _handler = new FolderAndFilesHandler(context);
-            
+
         }
 
 
@@ -96,9 +96,14 @@ namespace WebBackendProject.Controllers
 
         [HttpPost("SheetsUploadChunk")]
         public async Task<IActionResult> UploadChunk(
-[FromForm] SheetsUploadChunkRequest request)
+            [FromForm] SheetsUploadChunkRequest request)
         {
-            string uploadFolderPath = Path.Combine("wwwroot", "uploadedfiles", _handler.CreateModuleFolderByCategory(request.Category, request.module));
+            string uploadFolderPath = Path.Combine(
+                "wwwroot", 
+                "uploadedfiles",
+                _handler.CreateModuleFolderByCategory(request.Category, request.module)
+                );
+
             string imagePath = "";
             if (request.file == null || request.file.Length == 0)
             {
@@ -219,7 +224,7 @@ namespace WebBackendProject.Controllers
 
                         await _context.SaveChangesAsync();
                         // Delete temp chunks folder
-                        
+
                         if (Directory.Exists(tempFolder))
                         {
                             Directory.Delete(tempFolder, true);
@@ -315,8 +320,6 @@ namespace WebBackendProject.Controllers
                 return StatusCode(500, new { message = "An error occurred while deleting the file.", error = ex.Message });
             }
         }
-
-
 
         [HttpGet("GetCategory")]
         public async Task<IActionResult> GetCategoryByUserId(int userId)

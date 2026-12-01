@@ -67,7 +67,7 @@ public class AddPracticeFilesService
 			}
 			return await DirectSaveFile(uploadFolderPath, request);
 		}
-		catch (Exception)
+		catch (Exception ex)
 		{
 			return new CreatePracticeFilesResponse(500, "server Error", null);
 		}
@@ -95,21 +95,24 @@ public class AddPracticeFilesService
 
 	internal async Task<string> CreateChuckFiles(CreatePracticeFileDto request, string path, string fileID)
 	{
-		string tempPath = Path.Combine(path, fileID);
-		if (!Directory.Exists(tempPath))
+		string tempPath = Path.Combine(path, request.fileName);
+        if (!Directory.Exists(tempPath))
 		{
 			Directory.CreateDirectory(tempPath);
 		}
-		if (request.currentChunk >= request.totalChunks)
+        
+		string chunkPath = Path.Combine(tempPath, request.currentChunk.ToString());
+        using (FileStream fileStream = new FileStream(chunkPath, FileMode.Create))
+        {
+            await request.file.CopyToAsync(fileStream);
+        }
+        
+        if (Directory.GetFiles(tempPath).Length == request.totalChunks)
 		{
 			await EncrptFile(await MergeFile(tempPath, request.totalChunks.Value, path), request);
 			return fileID;
 		}
-		string chunkPath = Path.Combine(tempPath, request.currentChunk.ToString());
-		using (FileStream fileStream = new FileStream(chunkPath, FileMode.Create))
-		{
-			await request.file.CopyToAsync(fileStream);
-		}
+		
 		return fileID;
 	}
 

@@ -92,21 +92,24 @@ namespace WebBackendProject.business.assessment.services
 
         internal async Task<string> CreateChuckFiles(CreateAssessmentFileDto request, string path, string fileID)
         {
-            string tempPath = Path.Combine(path, fileID);
+            string tempPath = Path.Combine(path, request.fileName);
             if (!Directory.Exists(tempPath))
             {
                 Directory.CreateDirectory(tempPath);
             }
-            if (request.currentChunk >= request.totalChunks)
-            {
-                await EncrptFile(await MergeFile(tempPath, request.totalChunks.Value, path), request);
-                return fileID;
-            }
+
             string chunkPath = Path.Combine(tempPath, request.currentChunk.ToString());
             using (FileStream fileStream = new FileStream(chunkPath, FileMode.Create))
             {
                 await request.file.CopyToAsync(fileStream);
             }
+
+            if (Directory.GetFiles(tempPath).Length == request.totalChunks)
+            {
+                await EncrptFile(await MergeFile(tempPath, request.totalChunks.Value, path), request);
+                return fileID;
+            }
+
             return fileID;
         }
 

@@ -2,18 +2,12 @@
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using WebBackendProject.business.assessment.services;
@@ -58,9 +52,11 @@ internal class Program
         builder.Services.AddScoped<AddPracticeFilesService>();
         builder.Services.AddScoped<ListPracticeFiles>();
         builder.Services.AddScoped<DeletePracticeFileService>();
+        builder.Services.AddScoped<PracticeFolderService>();
         builder.Services.AddScoped<AddAssessmentService>();
         builder.Services.AddScoped<ListAssessmentService>();
         builder.Services.AddScoped<DeleteAssessmentService>();
+        builder.Services.AddScoped<AssessmentFolderService>();
 
         WebApplication app = builder.Build();
         app.Use(async (HttpContext context, Func<Task> next) =>

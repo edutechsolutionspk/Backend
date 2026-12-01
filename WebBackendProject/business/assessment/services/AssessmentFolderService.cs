@@ -64,13 +64,14 @@ public class AssessmentFolderService
         _context.Folders.Add(folder);
 
         try
-        { 
+        {
             await _context.SaveChangesAsync();
-        } catch (DbUpdateException ex)
+        }
+        catch (DbUpdateException ex)
         {
             throw new Exception(ex.GetBaseException().Message);
         }
-         
+
         return new CreateAssessmentFolderResponse(200, "Folder created successfully!", folder.id);
     }
 

@@ -62,7 +62,7 @@ namespace WebBackendProject.Controllers
                 return NotFound("Video not found.");
 
             string encryptedFilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", fileRecord.FilePath);
-            
+
             byte[] key = Convert.FromBase64String(fileRecord.EncryptionKey);
             byte[] iv = Convert.FromBase64String(fileRecord.IV);
 
@@ -197,15 +197,15 @@ namespace WebBackendProject.Controllers
         {
             var fileRecord = await _context.EcourseBook
                .Where(f => f.Id == fileId)
-               .Select(f =>  f.WebsiteLink)
+               .Select(f => f.WebsiteLink)
                .FirstOrDefaultAsync();
 
-            if (fileRecord == null )
+            if (fileRecord == null)
             {
                 return NotFound(new { message = "File not found or no website link available." });
             }
 
-            return Ok(new {fileRecord });
+            return Ok(new { fileRecord });
 
         }
 
@@ -252,9 +252,6 @@ namespace WebBackendProject.Controllers
         [HttpGet("SheetsViewFlash/{fileId}")]
         public async Task<IActionResult> SheetsViewFlash(int fileId)
         {
-
-
-            // Fetch file record, including AES key & IV
             var fileRecord = await _context.sheetsFlashFiles // Ensure the correct table name
                 .Where(f => f.Id == fileId)  // Fixed query issue
                 .Select(f => new { f.FilePath, f.EncryptionKey, f.IV })
@@ -278,13 +275,15 @@ namespace WebBackendProject.Controllers
             // Convert Base64 key and IV to byte arrays
             byte[] key = Convert.FromBase64String(fileRecord.EncryptionKey);
             byte[] iv = Convert.FromBase64String(fileRecord.IV);
+            Stream decryptedStream = fileEncryptionHelper.DecryptFileStream(encryptedFilePath, key, iv);
+            Response.Headers["Content-Disposition"] = "inline"; // Display in-browser
+            // Set cache control to prevent caching
+            Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate"; // Prevent caching
+            Response.Headers["Pragma"] = "no-cache"; // For HTTP/1.0 compatibility
+            Response.Headers["Expires"] = "0"; // Ensures the content is always fresh
 
-            // Decrypt the file
-            byte[] decryptedBytes = fileEncryptionHelper.DecryptFile(encryptedFilePath, key, iv);
-
-            // Serve the decrypted SWF file inline
-            Response.Headers["Content-Disposition"] = "inline";
-            return File(decryptedBytes, "application/x-shockwave-flash");
+            // To improve performance, stream the file in chunks, especially for large files
+            return new FileStreamResult(decryptedStream, "text/html");
 
         }
 

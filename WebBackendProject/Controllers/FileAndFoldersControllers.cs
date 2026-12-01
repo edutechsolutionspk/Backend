@@ -193,7 +193,7 @@ namespace WebBackendProject.Controllers
                 string tempFolder = Path.Combine(uploadFolderPath, "Temp", request.fileName);
                 Directory.CreateDirectory(tempFolder);
 
-                string chunkPath = Path.Combine(tempFolder, request.currentChuck.ToString());
+                string chunkPath = Path.Combine(tempFolder, request.currentChunk.ToString());
                 using (var fileStream = new FileStream(chunkPath, FileMode.Create))
                 {
                     await request.file.CopyToAsync(fileStream);
@@ -524,7 +524,7 @@ namespace WebBackendProject.Controllers
 
             [FromForm] public int? folderId { get; set; }
 
-            [FromForm] public int currentChuck { get; set; }
+            [FromForm] public int currentChunk { get; set; }
 
             [FromForm] public int totalChunks { get; set; }
 
