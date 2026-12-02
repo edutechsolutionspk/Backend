@@ -11,6 +11,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using WebBackendProject.business.assessment.services;
+using WebBackendProject.business.edutube.services;
 using WebBackendProject.business.practice_files.services;
 using WebBackendProject.Data;
 
@@ -49,14 +50,20 @@ internal class Program
             options.UseMySql(builder.Configuration.GetConnectionString("DefaultConnection"), new MySqlServerVersion(new Version(8, 0, 30)));
         });
         builder.Configuration.SetBasePath(Directory.GetCurrentDirectory()).AddJsonFile("appsettings.json", optional: false, reloadOnChange: true).AddEnvironmentVariables();
+        // practice services
         builder.Services.AddScoped<AddPracticeFilesService>();
         builder.Services.AddScoped<ListPracticeFiles>();
         builder.Services.AddScoped<DeletePracticeFileService>();
         builder.Services.AddScoped<PracticeFolderService>();
+        // Assessment service
         builder.Services.AddScoped<AddAssessmentService>();
         builder.Services.AddScoped<ListAssessmentService>();
         builder.Services.AddScoped<DeleteAssessmentService>();
         builder.Services.AddScoped<AssessmentFolderService>();
+        // edutech services
+        builder.Services.AddScoped<UploadEdutechService>();
+        builder.Services.AddScoped<SearchEdutubeService>();
+        builder.Services.AddScoped<DeleteEdutubeService>();
 
         WebApplication app = builder.Build();
         app.Use(async (HttpContext context, Func<Task> next) =>

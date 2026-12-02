@@ -117,27 +117,6 @@ namespace WebBackendProject.Services
             return true;
         }
     
-    public async Task<bool> DeleteEdutube(int? schoolId,int? edutubeId)
-        {
-            if (schoolId != null)
-            {
-                await _context.Edutube
-                    .Where(s => s.school_id == schoolId)
-                    .ExecuteDeleteAsync();
-                return true;
-            }
-            else if (edutubeId != null)
-            {
-                await _context.Edutube
-                    .Where(s => s.id == edutubeId)
-                    .ExecuteDeleteAsync();
-                return true;
-            }
-
-            return false;
-        }
-    
-    
     public async Task<bool> DeleteEdutechContantFiles(int schoolid,string module){
             List<(int Id, string filePath)> allFilesToDelete =null;
 

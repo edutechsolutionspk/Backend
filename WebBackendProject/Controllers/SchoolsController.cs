@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using WebBackendProject.business.edutube.services;
 using WebBackendProject.Data;
 using WebBackendProject.Models;
 using WebBackendProject.Models.Dto;
@@ -12,24 +13,26 @@ namespace WebBackendProject.Controllers
     {
 
         private readonly ApplicationDbContext _context;
-        private  ClassesSubjectsServices _classesSubjectsServices;
+        private ClassesSubjectsServices _classesSubjectsServices;
+        private DeleteEdutubeService _deleteEdutubeService;
         private DeleteServices _deleteServices;
         public SchoolsController(ApplicationDbContext context)
         {
             _context = context;
             _classesSubjectsServices = new ClassesSubjectsServices(context);
             _deleteServices = new DeleteServices(context);
+            _deleteEdutubeService = new DeleteEdutubeService(context);
         }
 
         [HttpPost("AddSchoolData")]
-            public async Task<IActionResult> AddSchoolData([FromForm] SchoolCreateDto schoolData)
+        public async Task<IActionResult> AddSchoolData([FromForm] SchoolCreateDto schoolData)
+        {
+            try
             {
-                try
-                {
-                    if (schoolData == null)
-                        return BadRequest(new { error = "Invalid school data." });
+                if (schoolData == null)
+                    return BadRequest(new { error = "Invalid school data." });
 
-                    string? imagePath = null;
+                string? imagePath = null;
                 const long maxFileSize = 2 * 1024 * 1024; // 2MB in bytes
 
                 if (schoolData.profilePicture.Length > maxFileSize)
@@ -38,48 +41,48 @@ namespace WebBackendProject.Controllers
                     return BadRequest("The uploaded profile picture must not exceed 2MB in size.");
                 }
                 if (schoolData.profilePicture != null && schoolData.profilePicture.Length > 0)
-                    {
-                        string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/principalPics");
-                        Directory.CreateDirectory(uploadsFolder);
-                        string uniqueFileName = $"{Guid.NewGuid()}_{schoolData.profilePicture.FileName}";
-                        string filePath = Path.Combine(uploadsFolder, uniqueFileName);
-                        using (var stream = new FileStream(filePath, FileMode.Create))
-                        {
-                            await schoolData.profilePicture.CopyToAsync(stream);
-                        }
-                        imagePath = $"/images/principalPics/{uniqueFileName}";
-                    }
-
-                    var newSchool = new schools
-                    {
-                        school_name = schoolData.schoolName,
-                        principal_name = schoolData.principalname,
-                        username = schoolData.username,
-                        password = PasswordHasher.HashPassword(schoolData.password),
-                        address = schoolData.address,
-                        contact_no = schoolData.ContactNo,
-                        max_class = schoolData.MaxClass,
-                        status = "active",
-                        created_at = DateTime.Now,
-                        gender = schoolData.gender,
-                        principal_image_path = imagePath,
-                        created_by = schoolData.createdby
-                    };
-
-                    _context.Schools.Add(newSchool);
-                    await _context.SaveChangesAsync();
-
-                    return Ok(new { message = "School added successfully!", imageUrl = imagePath });
-                }
-                catch (Exception ex)
                 {
-                    return StatusCode(500, new { error = "Something went wrong.", details = ex.Message });
+                    string uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/principalPics");
+                    Directory.CreateDirectory(uploadsFolder);
+                    string uniqueFileName = $"{Guid.NewGuid()}_{schoolData.profilePicture.FileName}";
+                    string filePath = Path.Combine(uploadsFolder, uniqueFileName);
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await schoolData.profilePicture.CopyToAsync(stream);
+                    }
+                    imagePath = $"/images/principalPics/{uniqueFileName}";
                 }
-    
+
+                var newSchool = new schools
+                {
+                    school_name = schoolData.schoolName,
+                    principal_name = schoolData.principalname,
+                    username = schoolData.username,
+                    password = PasswordHasher.HashPassword(schoolData.password),
+                    address = schoolData.address,
+                    contact_no = schoolData.ContactNo,
+                    max_class = schoolData.MaxClass,
+                    status = "active",
+                    created_at = DateTime.Now,
+                    gender = schoolData.gender,
+                    principal_image_path = imagePath,
+                    created_by = schoolData.createdby
+                };
+
+                _context.Schools.Add(newSchool);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = "School added successfully!", imageUrl = imagePath });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = "Something went wrong.", details = ex.Message });
+            }
+
         }
 
-         public class SchoolCreateDto
-            {
+        public class SchoolCreateDto
+        {
             public string schoolName { get; set; }
             public string principalname { get; set; }
             public string contactNo { get; set; }
@@ -91,7 +94,7 @@ namespace WebBackendProject.Controllers
             public int gender { get; set; }
             public int createdby { get; set; }
             public IFormFile? profilePicture { get; set; }
-         }
+        }
 
         [HttpPost("CheckSchoolLogin")]
         public async Task<IActionResult> CheckSchoolCredentials([FromBody] LoginRequest loginRequest)
@@ -139,8 +142,8 @@ namespace WebBackendProject.Controllers
         [HttpGet("GetAllSchools")]
         public async Task<IActionResult> GetAllSchools([FromQuery] int page = 1)
         {
-           int totalRecords = _context.Schools.Count();//3
-           int pageSize = 15; 
+            int totalRecords = _context.Schools.Count();//3
+            int pageSize = 15;
             int totalPages = (int)Math.Ceiling(totalRecords / (double)pageSize);
             int currentPage = page;
 
@@ -153,15 +156,16 @@ namespace WebBackendProject.Controllers
             .OrderBy(s => s.id) // Always order before skipping
             .Skip((currentPage - 1) * pageSize)
             .Take(pageSize)
-            
-            .Select(s => new {
-             s.id,
-             s.school_name,
-             s.principal_name,
-             s.address,
-             s.contact_no,
-             s.status
-     })
+
+            .Select(s => new
+            {
+                s.id,
+                s.school_name,
+                s.principal_name,
+                s.address,
+                s.contact_no,
+                s.status
+            })
      .ToListAsync();
 
             return Ok(new
@@ -172,16 +176,16 @@ namespace WebBackendProject.Controllers
             });
         }
 
-        
-      
-        
+
+
+
 
         [HttpDelete("DeleteSchool")]
         public async Task<IActionResult> DeleteSchool([FromQuery] int SchoolId)
         {
 
             await _deleteServices.DeleteStudents(SchoolId, null);
-            await _deleteServices.DeleteEdutube(SchoolId, null);
+            await _deleteEdutubeService.DeleteEdutube(SchoolId, null);
             await _deleteServices.DeleteTeacherContantFiles(SchoolId, "pdf");
             await _deleteServices.DeleteTeacherContantFiles(SchoolId, "video");
             await _deleteServices.DeleteTeacherContantFolder(SchoolId);
@@ -259,7 +263,7 @@ namespace WebBackendProject.Controllers
             }
         }
 
-    
+
     }
 
 }
