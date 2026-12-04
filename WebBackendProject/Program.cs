@@ -1,8 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Runtime.CompilerServices;
-using System.Text.Json;
-using Microsoft.AspNetCore.Cors.Infrastructure;
+﻿using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.StaticFiles;
@@ -10,9 +6,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using System;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using WebBackendProject.business.assessment.services;
 using WebBackendProject.business.edutube.services;
 using WebBackendProject.business.practice_files.services;
+using WebBackendProject.business.slides.services;
 using WebBackendProject.Data;
 
 [CompilerGenerated]
@@ -64,6 +65,12 @@ internal class Program
         builder.Services.AddScoped<UploadEdutechService>();
         builder.Services.AddScoped<SearchEdutubeService>();
         builder.Services.AddScoped<DeleteEdutubeService>();
+
+        // slides services
+        builder.Services.AddScoped<PostSlideService>();
+        builder.Services.AddScoped<GetSlidesService>();
+        builder.Services.AddScoped<ViewSlideService>();
+        builder.Services.AddScoped<DeleteSlideService>();
 
         WebApplication app = builder.Build();
         app.Use(async (HttpContext context, Func<Task> next) =>
